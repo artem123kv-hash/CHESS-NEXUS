@@ -23,20 +23,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-          # Убрали cache: gradle, так как он вызывает ошибку поиска файлов
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          # Явно указываем версию cmdline-tools, чтобы избежать ошибки "Failed to find package 'tools'"
-          cmd-line-tools-version: 11076708 
-
+      # Мы убрали android-actions/setup-android, так как он сломан.
+      # Вместо этого используем переменные окружения стандартного образа Ubuntu.
+      
       - name: Install Android components
         run: |
-          sdkmanager "platform-tools" \
+          # Используем sdkmanager, который уже есть в системе
+          ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager "platform-tools" \
             "platforms;android-35" \
             "build-tools;35.0.0" \
-            "ndk;27.2.12479018"
+            "ndk;27.2.12479018" --sdk_root=${ANDROID_HOME}
 
       - name: Grant Gradle permission
         run: chmod +x ./gradlew
