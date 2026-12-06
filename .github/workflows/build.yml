@@ -18,21 +18,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup JDK 17
+      - name: Setup JDK 17 & Android SDK
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+          # Автоматически установит нужные компоненты Android SDK
+          cache: gradle
 
       - name: Install Android components
         run: |
           sdkmanager "platform-tools" \
             "platforms;android-35" \
             "build-tools;35.0.0" \
-            "ndk;27.2.12479018"
+            "ndk;27.2.12479018" --sdk_root=${ANDROID_HOME}
 
       - name: Grant Gradle permission
         run: chmod +x ./gradlew
