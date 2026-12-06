@@ -18,33 +18,49 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Шаг для поиска gradlew, если он не в корне
+      - name: Find Gradle Wrapper
+        id: find_gradle
+        run: |
+          # Ищем файл gradlew во всех подпапках
+          GRADLE_PATH=$(find . -name "gradlew" -type f | head -n 1)
+          if [ -z "$GRADLE_PATH" ]; then
+            echo "Error: gradlew not found!"
+            exit 1
+          fi
+          # Получаем директорию, где лежит gradlew (убираем ./ в начале)
+          PROJECT_DIR=$(dirname "$GRADLE_PATH")
+          echo "Found gradlew at: $GRADLE_PATH"
+          echo "Project directory: $PROJECT_DIR"
+          echo "dir=$PROJECT_DIR" >> $GITHUB_OUTPUT
+
       - name: Setup JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      # Мы убрали android-actions/setup-android, так как он сломан.
-      # Вместо этого используем переменные окружения стандартного образа Ubuntu.
-      
       - name: Install Android components
         run: |
-          # Используем sdkmanager, который уже есть в системе
           ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager "platform-tools" \
             "platforms;android-35" \
             "build-tools;35.0.0" \
             "ndk;27.2.12479018" --sdk_root=${ANDROID_HOME}
 
       - name: Grant Gradle permission
-        run: chmod +x ./gradlew
+        run: chmod +x ${{ steps.find_gradle.outputs.dir }}/gradlew
 
       - name: Build Debug APK
-        run: ./gradlew assembleDebug --stacktrace
+        # Запускаем сборку из той же папки, где найден gradlew
+        run: |
+          cd ${{ steps.find_gradle.outputs.dir }}
+          ./gradlew assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: CHESS-NEXUS-1.4-APK
-          path: app/build/outputs/apk/debug/*.apk
+          # Путь к APK тоже должен учитывать вложенную папку
+          path: ${{ steps.find_gradle.outputs.dir }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
